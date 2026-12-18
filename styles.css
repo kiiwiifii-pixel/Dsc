@@ -1924,7 +1924,7 @@ svg { display: block; }
   color: var(--heading);
 }
 .pm-content { padding: 26px 32px 32px; }
-.pm-body p { font-size: 15.4px; line-height: 1.95; color: #3E5366; }
+.pm-body p { font-size: 15.4px; line-height: 1.95; color: #3E5366; white-space: pre-line; }
 .pm-body p + p { margin-top: 16px; }
 .pm-images { display: grid; gap: 16px; margin-top: 24px; }
 .pm-images:empty { display: none; }
