@@ -4,6 +4,56 @@
 (function () {
   'use strict';
 
+  /* ---------- Initial scroll position ---------- */
+  // 해시가 없는 주소로 들어오면(새로고침·재방문 포함) 브라우저의 이전 스크롤 복원을 막고
+  // 항상 페이지 맨 위(첫 화면)에서 시작합니다.
+  // #about·#board·#contact 처럼 해시가 붙은 링크는 기존처럼 해당 섹션으로 이동하며,
+  // 게시판 글이 비동기로 그려져 위치가 밀리면 그 섹션에 다시 맞춰 줍니다.
+  var initialHash = window.location.hash;
+
+  function jumpTo(y) {
+    var root = document.documentElement;
+    var prev = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, y);
+    root.style.scrollBehavior = prev;
+  }
+
+  function scrollToTop() {
+    jumpTo(0);
+  }
+
+  var userMoved = false;
+  function markUserMoved() { userMoved = true; }
+  window.addEventListener('wheel', markUserMoved, { passive: true });
+  window.addEventListener('touchstart', markUserMoved, { passive: true });
+  window.addEventListener('keydown', markUserMoved);
+
+  function alignToHash() {
+    if (userMoved) return;
+    var hash = window.location.hash;
+    if (!hash || hash.length < 2) return;
+    var id = hash.slice(1);
+    try { id = decodeURIComponent(id); } catch (e) { /* keep raw hash */ }
+    var target = document.getElementById(id);
+    if (!target) return;
+    var pad = parseFloat(window.getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    var y = target.getBoundingClientRect().top + (window.scrollY || window.pageYOffset) - pad;
+    jumpTo(Math.max(0, y));
+  }
+
+  if ('scrollRestoration' in history) {
+    history.scrollRestoration = initialHash ? 'auto' : 'manual';
+  }
+
+  if (initialHash) {
+    window.addEventListener('load', alignToHash);
+  } else {
+    scrollToTop();
+    window.addEventListener('load', scrollToTop);
+    window.addEventListener('pageshow', scrollToTop);
+  }
+
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- Footer year ---------- */
@@ -504,11 +554,13 @@
         boardPosts = sortPosts(raw.map(normalizePost).filter(Boolean));
         updateBoardCounts();
         renderBoard();
+        alignToHash();
       })
       .catch(function (err) {
         boardError = true;
         updateBoardCounts();
         renderBoard();
+        alignToHash();
         if (window.console && console.warn) console.warn('게시판 데이터를 불러오지 못했습니다.', err);
       });
   }
